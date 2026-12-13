@@ -1,5 +1,5 @@
 // Чеканатор: работает без интернета после первого открытия
-const CACHE = 'chekanator-v1';
+const CACHE = 'chekanator-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -666,13 +666,30 @@ if (!ev() && S.events.length) S.cur = S.events[0].id;
 render();
 }
 </script>
+<dialog id="insd" aria-labelledby="insh"><form method="dialog"><h2 id="insh" style="margin:0;font-size:20px">Установить Чеканатор</h2><div id="instxt" style="line-height:1.5"></div><button class="pri" type="submit">Понятно</button></form></dialog>
 <script>
 {
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const btn = document.getElementById('install'), dlg = document.getElementById('insd'), txt = document.getElementById('instxt');
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
   let deferred = null;
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; document.getElementById('install').hidden = false; });
-  document.getElementById('install').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; document.getElementById('install').hidden = true; };
-  window.addEventListener('appinstalled', () => { document.getElementById('install').hidden = true; });
+  const howto = () => {
+    txt.innerHTML = ios
+      ? '<ol><li>Открой эту страницу в <b>Safari</b>.</li><li>Нажми <b>Поделиться</b> (квадрат со стрелкой вверх) внизу экрана.</li><li>Выбери <b>На экран «Домой»</b> и нажми <b>Добавить</b>.</li></ol><p>Иконка Чеканатора появится на рабочем столе. Открывай его оттуда: он работает без браузера и без интернета.</p>'
+      : '<ol><li>Открой меню браузера <b>⋮</b> в правом верхнем углу.</li><li>Выбери <b>Установить приложение</b> или <b>Добавить на главный экран</b>.</li><li>Подтверди установку.</li></ol><p>Иконка Чеканатора появится на рабочем столе. Открывай его оттуда: он работает без браузера и без интернета.</p>';
+    dlg.showModal();
+  };
+  if (!standalone() && (ios || android)) btn.hidden = false;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!standalone()) btn.hidden = false; });
+  btn.onclick = async () => {
+    if (!deferred) { howto(); return; }
+    deferred.prompt(); const r = await deferred.userChoice; deferred = null;
+    if (r && r.outcome === 'accepted') btn.hidden = true;
+  };
+  window.addEventListener('appinstalled', () => { btn.hidden = true; });
 }
 </script>
 </body>
