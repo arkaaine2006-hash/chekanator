@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0b0c0d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Чеканатор">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Чеканатор</title>
+<meta name="claude:search" content="Чеканатор: приложение для деления общего чека между друзьями. Добавляешь участников и траты, указываешь, кто платил и на кого делить: поровну, долями или по позициям чека, где каждый платит за то, что ел. Показывает баланс и короткий список переводов «кто кому сколько», похоже на Splitwise или Tricount.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0b0c0d,#eef1f3);
+--mut:light-dark(#56606a,#9aa4ad);--line:light-dark(#c3cad0,#30363c);--soft:light-dark(#eef1f3,#272c31);
+--red:light-dark(#e8251a,#ff5246);--redsoft:light-dark(#fde4e2,#3a1f1d);--inv:light-dark(#fff,#0b0c0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:650;line-height:1.05;margin:0}
+h1{font-size:22px}
+h2{font-size:20px;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--soft);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.pri{background:var(--ink);color:var(--inv)}
+.ghost{background:transparent;border:1px solid var(--line)}
+.dang{background:var(--redsoft);color:var(--red)}
+input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--panel);width:100%}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-left,0px)) 12px max(16px,env(safe-area-inset-right,0px));background:var(--ink);color:var(--inv)}
+header .brand{flex:1;display:flex;align-items:center;gap:10px}
+#install[hidden]{display:none}
+header .logo{width:30px;height:30px;flex:none}
+header select{background:transparent;color:var(--inv);border-color:color-mix(in srgb,var(--inv) 35%,transparent);max-width:240px}
+header select option{color:#000}
+header button{background:color-mix(in srgb,var(--inv) 14%,transparent);color:var(--inv)}
+main{max-width:1240px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 110px max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,4fr) minmax(0,6fr);align-items:start}#sum{position:sticky;top:16px;grid-row:span 2}}
+section{background:var(--panel);border-radius:20px;padding:20px}
+#sum{background:var(--panel);overflow:hidden;padding:0}
+.receipt{padding:22px 20px 18px}
+.total{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.big{font-size:clamp(40px,8vw,56px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.tear{height:14px;background:radial-gradient(circle at 7px 14px,var(--bg) 6px,transparent 6.5px) 0 0/14px 14px repeat-x}
+.tr{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px dashed var(--line)}
+.tr:first-child{border-top:0}
+.tr .who{flex:1;font-weight:600}
+.tr .arr{color:var(--red);font-weight:700;padding:0 4px}
+.tr .amt{font-family:"Inter Tight",Inter,sans-serif;font-size:20px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tr button{min-height:36px;padding:0 10px;font-size:14px}
+.zero{padding:18px 0;font-size:18px;font-weight:600}
+.bals{padding:6px 20px 20px}
+.bal{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.bal .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{position:relative;height:12px;background:var(--soft);border-radius:6px}
+.track i{position:absolute;top:0;bottom:0;border-radius:6px}
+.track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--line)}
+.bal .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;text-align:end;min-width:6.5em}
+.neg{color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 20px}
+.acts button{flex:1 1 140px}
+.lucky{margin:0 20px 20px;padding:14px;border-radius:14px;background:var(--soft);font-weight:600;text-align:center}
+.lucky:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:22px;padding-inline:14px 4px;min-height:44px;font-weight:600}
+.chip button{min-height:36px;width:36px;padding:0;border-radius:50%;background:transparent;color:var(--mut);font-size:20px;line-height:1}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.ex{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:transparent;border-radius:0;border-top:1px solid var(--line);padding:12px 0;min-height:60px;font-weight:400}
+.ex:first-child{border-top:0}
+.ex .d{flex:1}
+.ex .d b{display:block;font-weight:600}
+.ex .a{font-family:"Inter Tight",Inter,sans-serif;font-weight:650;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ex .ic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--soft);font-weight:700;font-family:"Inter Tight",sans-serif}
+.ex.t .ic{background:var(--redsoft);color:var(--red)}
+.empty{padding:20px 0 6px;color:var(--mut)}
+.hero{grid-column:1/-1;background:var(--panel);border-radius:20px;padding:clamp(24px,5vw,48px);display:grid;gap:18px;justify-items:start}
+.hero .big{font-size:clamp(34px,7vw,52px)}
+.hero p{margin:0;max-width:34em}
+.hero form{display:flex;gap:8px;flex-wrap:wrap;width:100%;max-width:520px}
+.hero form input{flex:1 1 220px}
+#fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));min-height:56px;padding:0 22px;border-radius:28px;background:var(--red);color:#fff;font-size:17px;box-shadow:0 6px 20px rgb(0 0 0/.25);z-index:5}
+#fab[hidden]{display:none}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog form{padding:20px;display:grid;gap:14px}
+dialog label.f{display:grid;gap:6px;font-size:14px;color:var(--mut);font-weight:500}
+dialog label.f input,dialog label.f select{color:var(--ink)}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
+.seg button{flex:1;background:transparent;min-height:40px;padding:0 6px;font-size:15px}
+.seg button[hidden]{display:none}
+.seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{min-height:40px;padding:0 14px;border-radius:20px;background:var(--soft);font-weight:500}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--inv)}
+.sp{display:grid;gap:2px}
+.sp .r{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:10px;align-items:center;min-height:48px}
+.sp .r .c{display:flex;align-items:center;gap:10px;font-weight:500}
+.sp input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ink);flex:none}
+.sp .q{text-align:end;color:var(--mut);font-variant-numeric:tabular-nums}
+.sp .q input{text-align:end}
+.step{display:flex;align-items:center;justify-content:end;gap:6px}
+.step button{width:40px;min-height:40px;padding:0;font-size:20px}
+.step span{min-width:1.6em;text-align:center;font-weight:600}
+.msg{color:var(--red);font-weight:500;font-size:14px;min-height:1em;margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .pri{flex:1 1 160px}
+.dtitle{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dtitle button{width:44px;padding:0;font-size:22px;background:transparent}
+.lines{display:grid;gap:10px}
+.line{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--soft)}
+.line .row input{background:var(--panel)}
+.line .row .pr{flex:0 0 7.5em}
+.line .row button{width:44px;padding:0;background:transparent;color:var(--mut);font-size:22px;flex:none}
+.pick.sm button{min-height:36px;padding:0 12px;font-size:14px;background:var(--panel)}
+.pick.sm button[aria-pressed=true]{background:var(--ink);color:var(--inv)}
+.svc{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.svc input{width:5.5em;min-height:40px}
+.isum{display:grid;gap:4px;padding:12px 0 0;border-top:1px dashed var(--line)}
+.isum div{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.isum b{font-weight:650}
+input[readonly]{background:var(--soft);font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--inv);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);z-index:10;box-shadow:0 6px 20px rgb(0 0 0/.3)}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:var(--inv);text-decoration:underline;min-height:40px}
+#toast span{padding:8px 0}
+.sync{font-size:13px;color:var(--mut);text-align:center;grid-column:1/-1}
+@media (prefers-reduced-motion:no-preference){.chip,.ex,.tr{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h18v26l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="currentColor"/><path d="M11 10h10M11 15h10M11 20h6" stroke="#e8251a" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <h1>Чеканатор</h1>
+  </div>
+  <select id="evsel" aria-label="Расчёт" hidden></select>
+  <button id="evedit" type="button" hidden>Настроить</button>
+  <button id="install" type="button" hidden>Установить</button>
+</header>
+
+<main id="app">
+  <div class="hero" id="hero" hidden>
+    <div class="big">Кто кому сколько должен</div>
+    <p>Добавь друзей и траты: кто платил и на кого делить. Приложение посчитает баланс каждого и короткий список переводов, который можно скопировать в чат.</p>
+    <form id="newform">
+      <input id="newname" placeholder="Например, шашлыки на даче" aria-label="Название расчёта" autocomplete="off">
+      <button class="pri" type="submit">Начать расчёт</button>
+    </form>
+    <button class="ghost" id="demo" type="button">Посмотреть на примере</button>
+  </div>
+
+  <section id="sum" hidden>
+    <div class="receipt">
+      <div class="mut small" id="evname"></div>
+      <div class="total"><span class="big" id="total"></span><span class="mut" id="perhead"></span></div>
+    </div>
+    <div class="receipt" style="padding-top:0">
+      <h2>Переводы</h2>
+      <div id="trs"></div>
+    </div>
+    <div class="tear" aria-hidden="true"></div>
+    <div class="bals"><h2 style="margin-top:14px">Баланс</h2><div id="bals"></div></div>
+    <div class="acts">
+      <button class="pri" id="copy" type="button">Скопировать итог</button>
+      <button id="who" type="button">Кто угощает кофе?</button>
+    </div>
+    <div class="lucky" id="lucky" aria-live="polite"></div>
+  </section>
+
+  <section id="ppl" hidden>
+    <h2>Участники</h2>
+    <div class="chips" id="chips"></div>
+    <form class="row" id="pform">
+      <input id="pname" placeholder="Имя друга" aria-label="Имя участника" autocomplete="off" maxlength="40">
+      <button type="submit">Добавить</button>
+    </form>
+  </section>
+
+  <section id="exs" hidden>
+    <div class="dtitle" style="margin-bottom:12px;flex-wrap:wrap"><h2 style="margin:0">Траты</h2><button type="button" id="bycheck">Разделить чек по блюдам</button></div>
+    <div id="exlist"></div>
+  </section>
+  <div class="sync" id="sync"></div>
+</main>
+
+<button id="fab" type="button" hidden>+ Трата</button>
+
+<dialog id="exd">
+  <form id="exform" method="dialog">
+    <div class="dtitle"><h2 id="extitle" style="margin:0">Новая трата</h2><button type="button" id="exclose" aria-label="Закрыть">×</button></div>
+    <label class="f">Что купили<input id="exdesc" placeholder="Ужин, такси, продукты…" autocomplete="off" maxlength="60"></label>
+    <label class="f">Сумма<input id="examt" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+    <div class="f" style="display:grid;gap:6px"><span class="mut small">Кто платил</span><div class="pick" id="payer"></div></div>
+    <div style="display:grid;gap:8px"><span class="mut small">Как делим</span>
+      <div class="seg" id="mode">
+        <button type="button" data-m="equal">Поровну</button>
+        <button type="button" data-m="shares">Долями</button>
+        <button type="button" data-m="exact" hidden>Суммами</button>
+        <button type="button" data-m="items">По чеку</button>
+      </div>
+    </div>
+    <div class="sp" id="split"></div>
+    <p class="msg" id="exmsg" aria-live="polite"></p>
+    <div class="btns">
+      <button class="pri" type="submit">Сохранить</button>
+      <button class="dang" type="button" id="exdel" hidden>Удалить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="evd">
+  <form id="evform" method="dialog">
+    <div class="dtitle"><h2 style="margin:0">Расчёт</h2><button type="button" id="evclose" aria-label="Закрыть">×</button></div>
+    <label class="f">Название<input id="evtitle" autocomplete="off" maxlength="60"></label>
+    <label class="f">Валюта<select id="evcur"></select></label>
+    <p class="msg" id="evmsg"></p>
+    <div class="btns">
+      <button class="pri" type="submit">Сохранить</button>
+      <button class="dang" type="button" id="evdel">Удалить расчёт</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="tmsg"></span><button type="button" id="tundo">Отменить</button></div>
+
+<script>
+{
+/*CALC*/
+const shareOf = it => {
+  const out = {};
+  const ids = Object.keys(it.split || {}).filter(p => +it.split[p] > 0);
+  if (it.mode === 'exact' || it.mode === 'items') { ids.forEach(p => out[p] = Math.round(+it.split[p])); return out; }
+  const W = ids.reduce((s, p) => s + +it.split[p], 0);
+  if (!W) return out;
+  let used = 0; const fr = [];
+  ids.forEach((p, i) => { const raw = it.amount * +it.split[p] / W; const b = Math.floor(raw + 1e-9); out[p] = b; used += b; fr.push([raw - b, i, p]); });
+  const rem = it.amount - used;
+  fr.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; k < rem; k++) out[fr[k % fr.length][2]]++;
+  return out;
+};
+const balances = ev => {
+  const bal = {};
+  ev.people.forEach(p => bal[p.id] = 0);
+  ev.items.forEach(it => {
+    if (!(it.payer in bal)) return;
+    bal[it.payer] += it.amount;
+    const s = shareOf(it);
+    for (const p in s) if (p in bal) bal[p] -= s[p];
+  });
+  return bal;
+};
+const settle = bal => {
+  const cr = [], db = [], out = [];
+  for (const p in bal) { if (bal[p] > 0) cr.push([p, bal[p]]); else if (bal[p] < 0) db.push([p, -bal[p]]); }
+  // сначала точные пары: один перевод закрывает сразу двоих
+  for (const d of db) { const c = cr.find(c => c[1] === d[1] && c[1] > 0); if (c && d[1] > 0) { out.push({ from: d[0], to: c[0], amount: d[1] }); c[1] = 0; d[1] = 0; } }
+  const C = cr.filter(c => c[1] > 0), D = db.filter(d => d[1] > 0);
+  while (C.length && D.length) {
+    C.sort((a, b) => b[1] - a[1]); D.sort((a, b) => b[1] - a[1]);
+    const c = C[0], d = D[0], m = Math.min(c[1], d[1]);
+    out.push({ from: d[0], to: c[0], amount: m });
+    c[1] -= m; d[1] -= m;
+    if (!c[1]) C.shift(); if (!d[1]) D.shift();
+  }
+  return out;
+};
+const parseAmt = s => {
+  const parts = String(s).replace(/[\s  ₸]/g, '').replace(/,/g, '.').replace(/[×xх]/gi, '*').split('+');
+  let t = 0;
+  for (const x of parts) {
+    let v = 1;
+    for (const f of x.split('*')) { if (!/^\d*\.?\d{0,2}$/.test(f) || f === '' || f === '.') return NaN; v *= parseFloat(f); }
+    t += Math.round(v * 100);
+  }
+  return t;
+};
+// чек по позициям: каждое блюдо делится поровну между теми, кто его ел, обслуживание в процентах ложится пропорционально
+const itemsSplit = (lines, svc) => {
+  const sub = {}; let sum = 0;
+  lines.forEach(l => {
+    if (!(l.p > 0) || !l.e.length) return;
+    const o = shareOf({ amount: l.p, mode: 'equal', split: Object.fromEntries(l.e.map(p => [p, 1])) });
+    for (const p in o) sub[p] = (sub[p] || 0) + o[p];
+    sum += l.p;
+  });
+  const total = Math.round(sum * (100 + (+svc || 0)) / 100);
+  const split = total ? shareOf({ amount: total, mode: 'shares', split: sub }) : {};
+  return { sub, sum, total, split };
+};
+/*END*/
+
+const CUR = { KZT: '₸', RUB: '₽', USD: '$', EUR: '€', KGS: 'сом', UZS: 'сум' };
+const CURN = { KZT: 'Тенге, ₸', RUB: 'Рубли, ₽', USD: 'Доллары, $', EUR: 'Евро, €', KGS: 'Сомы, сом', UZS: 'Сумы, сум' };
+const KEY = 'delim-chek-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
+
+let S = { events: [], cur: null, synced: [] };
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+
+const ev = () => S.events.find(e => e.id === S.cur) || null;
+const nameOf = (e, id) => (e.people.find(p => p.id === id) || { name: '?' }).name;
+const gname = nameOf;
+const fmt = (c, e) => {
+  const v = Math.abs(c) / 100, fr = Math.abs(c) % 100 ? 2 : 0;
+  return (c < 0 ? '−' : '') + new Intl.NumberFormat('ru-RU', { minimumFractionDigits: fr, maximumFractionDigits: 2 }).format(v) + ' ' + CUR[(e || ev() || {}).cur || 'KZT'];
+};
+
+/* ---------- сохранение ---------- */
+let dbh = null, me = null, synced = new Set(S.synced || []);
+const timers = {}, chain = {};
+const local = () => { S.synced = [...synced]; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const push = e => {
+  if (!dbh) return;
+  const data = JSON.parse(JSON.stringify(e));
+  chain[e.id] = (chain[e.id] || Promise.resolve()).then(() => dbh.doc('data/users/' + me + '/' + e.id).set(data)).then(() => { synced.add(e.id); local(); setSync(true); }).catch(() => setSync(false));
+};
+const touch = e => {
+  e.upd = Date.now(); local(); render();
+  clearTimeout(timers[e.id]); timers[e.id] = setTimeout(() => push(e), 500);
+};
+const removeRemote = id => {
+  if (!dbh) return;
+  chain[id] = (chain[id] || Promise.resolve()).then(() => dbh.doc('data/users/' + me + '/' + id).delete()).catch(() => {});
+  synced.delete(id);
+};
+const setSync = ok => { $('sync').textContent = ok ? 'Сохраняется в твоём аккаунте Claude, видно с любого устройства' : 'Данные хранятся на этом телефоне'; };
+
+const onRemote = snap => {
+  const cached = snap.metadata && snap.metadata.fromCache;
+  if (cached && !snap.docs.length) return;
+  const remote = new Map();
+  snap.docs.forEach(d => { const r = d.data(); if (r && r.people && r.items) remote.set(r.id || d.id, r); });
+  for (const [id, r] of remote) {
+    const i = S.events.findIndex(e => e.id === id);
+    if (i < 0) S.events.push(JSON.parse(JSON.stringify(Object.assign({}, r, { id }))));
+    else if ((r.upd || 0) > (S.events[i].upd || 0)) S.events[i] = JSON.parse(JSON.stringify(Object.assign({}, r, { id })));
+    else if ((S.events[i].upd || 0) > (r.upd || 0)) push(S.events[i]);
+    synced.add(id);
+  }
+  if (!cached) {
+    S.events = S.events.filter(e => {
+      if (remote.has(e.id)) return true;
+      if (synced.has(e.id)) { synced.delete(e.id); return false; } // удалён на другом устройстве
+      push(e); return true;
+    });
+  }
+  if (!ev() && S.events.length) S.cur = S.events[0].id;
+  local(); render(); setSync(true);
+};
+
+(async () => {
+  try {
+    
+    if (!(window.claude && window.claude.use)) return setSync(false);
+    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!d || !u) return setSync(false);
+    me = await u.id();
+    if (!me) return setSync(false);
+    dbh = d;
+    const t = setTimeout(() => setSync(false), 10000);
+    d.collection('data/users/' + me).onSnapshot(s => { clearTimeout(t); onRemote(s); }, () => { clearTimeout(t); setSync(false); });
+  } catch (e) { setSync(false); }
+})();
+
+/* ---------- отрисовка ---------- */
+const render = () => {
+  const e = ev();
+  $('hero').hidden = !!e;
+  ['sum', 'ppl', 'exs'].forEach(id => $(id).hidden = !e);
+  $('evsel').hidden = $('evedit').hidden = !S.events.length;
+  $('evsel').innerHTML = S.events.map(x => `<option value="${esc(x.id)}"${x.id === S.cur ? ' selected' : ''}>${esc(x.name)}</option>`).join('') + '<option value="__new">+ Новый расчёт</option>';
+  $('fab').hidden = !e || e.people.length < 1;
+  if (!e) return;
+
+  const spent = e.items.filter(i => i.kind !== 'transfer').reduce((s, i) => s + i.amount, 0);
+  $('evname').textContent = e.name + ' · всего потрачено';
+  $('total').textContent = fmt(spent, e);
+  $('perhead').textContent = e.people.length > 1 && spent ? '≈ ' + fmt(Math.round(spent / e.people.length), e) + ' на человека' : '';
+
+  const bal = balances(e), trs = settle(bal);
+  if (e.people.length < 2) $('trs').innerHTML = '<div class="zero mut">Добавь хотя бы двоих участников</div>';
+  else if (!e.items.length) $('trs').innerHTML = '<div class="zero mut">Пока нет трат. Нажми «+ Трата» внизу.</div>';
+  else if (!trs.length) $('trs').innerHTML = '<div class="zero">Все в расчёте, никто никому не должен</div>';
+  else $('trs').innerHTML = trs.map((t, i) => `<div class="tr"><div class="who">${esc(gname(e, t.from))}<span class="arr">→</span>${esc(gname(e, t.to))}</div><div class="amt">${fmt(t.amount, e)}</div><button type="button" class="ghost" data-paid="${i}" aria-label="Отметить, что ${esc(gname(e, t.from))} перевёл">Перевёл</button></div>`).join('');
+  $('trs').dataset.t = JSON.stringify(trs);
+
+  const mx = Math.max(1, ...Object.values(bal).map(Math.abs));
+  $('bals').innerHTML = e.people.map(p => {
+    const v = bal[p.id] || 0, w = Math.abs(v) / mx * 50;
+    const bar = v >= 0 ? `left:50%;width:${w}%;background:var(--ink)` : `right:50%;width:${w}%;background:var(--red)`;
+    return `<div class="bal"><span class="nm">${esc(gname(e, p.id))}</span><span class="track"><i style="${bar}"></i></span><span class="v${v < 0 ? ' neg' : ''}">${v > 0 ? '+' : ''}${fmt(v, e)}</span></div>`;
+  }).join('') + '<div class="mut small" style="margin-top:6px">Плюс: должны тебе. Минус: должен ты.</div>';
+
+  $('chips').innerHTML = e.people.length ? e.people.map(p => `<span class="chip">${esc(p.name)}<button type="button" data-rm="${esc(p.id)}" aria-label="Убрать ${esc(p.name)}">×</button></span>`).join('') : '<span class="mut">Пока никого. Начни с себя.</span>';
+
+  const items = [...e.items].sort((a, b) => (b.at || 0) - (a.at || 0));
+  $('exlist').innerHTML = items.length ? items.map(it => {
+    if (it.kind === 'transfer') { const to = Object.keys(it.split)[0]; return `<button type="button" class="ex t" data-ex="${esc(it.id)}"><span class="ic">→</span><span class="d"><b>Перевод</b><span class="mut small">${esc(nameOf(e, it.payer))} → ${esc(nameOf(e, to))} · нажми, чтобы отменить</span></span><span class="a">${fmt(it.amount, e)}</span></button>`; }
+    const n = Object.keys(it.split).filter(p => +it.split[p] > 0).length;
+    const on = n === e.people.length ? 'на всех' : 'на ' + n + ' ' + plural(n, 'человека', 'человек', 'человек');
+    const m = it.mode === 'shares' ? ', долями' : it.mode === 'exact' ? ', суммами' : it.mode === 'items' ? ', по чеку' : '';
+    return `<button type="button" class="ex" data-ex="${esc(it.id)}"><span class="ic">${esc((it.desc || '?').trim().charAt(0).toUpperCase())}</span><span class="d"><b>${esc(it.desc || 'Без названия')}</b><span class="mut small">платил ${esc(nameOf(e, it.payer))} · ${on}${m}</span></span><span class="a">${fmt(it.amount, e)}</span></button>`;
+  }).join('') : '<div class="empty">Траты появятся здесь.</div>';
+};
+
+/* ---------- тост с отменой ---------- */
+let undoFn = null, tt;
+const toast = (msg, undo) => {
+  $('tmsg').textContent = msg; undoFn = undo || null; $('tundo').hidden = !undo; $('toast').hidden = false;
+  clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; undoFn = null; }, 5000);
+};
+$('tundo').onclick = () => { if (undoFn) undoFn(); undoFn = null; $('toast').hidden = true; };
+
+/* ---------- расчёты ---------- */
+const newEvent = name => {
+  const e = { id: uid('e'), name: name || 'Новый расчёт', cur: 'KZT', people: [], items: [], created: Date.now() };
+  S.events.unshift(e); S.cur = e.id; touch(e); return e;
+};
+$('newform').onsubmit = x => { x.preventDefault(); newEvent($('newname').value.trim()); $('newname').value = ''; setTimeout(() => $('pname').focus(), 50); };
+$('demo').onclick = () => {
+  const e = newEvent('Шашлыки на даче (пример)');
+  const P = ['Сергей', 'Айдар', 'Дана', 'Тимур'].map(n => ({ id: uid('p'), name: n }));
+  e.people = P;
+  const all = {}; P.forEach(p => all[p.id] = 1);
+  const now = Date.now();
+  e.items = [
+    { id: uid('x'), desc: 'Мясо и овощи', amount: 2400000, payer: P[0].id, mode: 'equal', split: { ...all }, at: now - 4e5 },
+    { id: uid('x'), desc: 'Аренда дачи', amount: 3000000, payer: P[1].id, mode: 'equal', split: { ...all }, at: now - 3e5 },
+    { id: uid('x'), desc: 'Напитки', amount: 900000, payer: P[2].id, mode: 'equal', split: { [P[0].id]: 1, [P[1].id]: 1, [P[2].id]: 1 }, at: now - 2e5 },
+    { id: uid('x'), desc: 'Такси обратно', amount: 450000, payer: P[3].id, mode: 'shares', split: { [P[0].id]: 1, [P[1].id]: 1, [P[3].id]: 2 }, at: now - 1e5 }
+  ];
+  const lines = [
+    { n: 'Плов', p: 250000, e: [P[0].id] },
+    { n: 'Лагман', p: 280000, e: [P[1].id] },
+    { n: 'Манты на двоих', p: 300000, e: [P[2].id, P[3].id] },
+    { n: 'Чайник чая', p: 120000, e: P.map(p => p.id) }
+  ];
+  const r = itemsSplit(lines, 10);
+  e.items.push({ id: uid('x'), desc: 'Кафе по дороге', amount: r.total, payer: P[1].id, mode: 'items', split: r.split, lines, svc: 10, at: now - 5e4 });
+  touch(e);
+};
+$('evsel').onchange = () => {
+  const v = $('evsel').value;
+  if (v === '__new') { S.cur = null; local(); render(); setTimeout(() => $('newname').focus(), 50); }
+  else { S.cur = v; local(); render(); }
+};
+$('evcur').innerHTML = Object.keys(CURN).map(k => `<option value="${k}">${CURN[k]}</option>`).join('');
+let delArm = false;
+$('evedit').onclick = () => {
+  const e = ev(); if (!e) { $('evsel').value = '__new'; return; }
+  $('evtitle').value = e.name; $('evcur').value = e.cur || 'KZT'; delArm = false; $('evdel').textContent = 'Удалить расчёт'; $('evmsg').textContent = '';
+  $('evd').showModal();
+};
+$('evclose').onclick = () => $('evd').close();
+$('evform').onsubmit = x => { x.preventDefault(); const e = ev(); e.name = $('evtitle').value.trim() || e.name; e.cur = $('evcur').value; touch(e); $('evd').close(); };
+$('evdel').onclick = () => {
+  if (!delArm) { delArm = true; $('evdel').textContent = 'Точно удалить?'; $('evmsg').textContent = 'Все участники и траты этого расчёта пропадут.'; return; }
+  const e = ev(); const i = S.events.indexOf(e);
+  S.events.splice(i, 1); removeRemote(e.id); S.cur = S.events[0] ? S.events[0].id : null; local(); render(); $('evd').close();
+  toast('Расчёт удалён', () => { S.events.splice(i, 0, e); S.cur = e.id; touch(e); });
+};
+
+/* ---------- участники ---------- */
+$('pform').onsubmit = x => {
+  x.preventDefault();
+  const e = ev(), n = $('pname').value.trim();
+  if (!e || !n) return;
+  if (e.people.some(p => p.name.toLowerCase() === n.toLowerCase())) { toast(n + ' уже есть в списке'); return; }
+  e.people.push({ id: uid('p'), name: n }); $('pname').value = ''; touch(e); $('pname').focus();
+};
+$('chips').onclick = x => {
+  const b = x.target.closest('[data-rm]'); if (!b) return;
+  const e = ev(), id = b.dataset.rm, p = e.people.find(q => q.id === id);
+  if (e.items.some(it => it.payer === id || +(it.split || {})[id] > 0)) { toast(p.name + ' есть в тратах. Сначала поправь их.'); return; }
+  const i = e.people.indexOf(p); e.people.splice(i, 1); touch(e);
+  toast(p.name + ' убран(а)', () => { e.people.splice(i, 0, p); touch(e); });
+};
+
+/* ---------- переводы ---------- */
+$('trs').onclick = x => {
+  const b = x.target.closest('[data-paid]'); if (!b) return;
+  const e = ev(), t = JSON.parse($('trs').dataset.t)[+b.dataset.paid];
+  const it = { id: uid('x'), kind: 'transfer', amount: t.amount, payer: t.from, mode: 'exact', split: { [t.to]: t.amount }, at: Date.now() };
+  e.items.push(it); touch(e);
+  toast(gname(e, t.from) + ': перевод ' + fmt(t.amount, e) + ' отмечен', () => { e.items = e.items.filter(i => i !== it); touch(e); });
+};
+const summary = e => {
+  const trs = settle(balances(e));
+  const spent = e.items.filter(i => i.kind !== 'transfer').reduce((s, i) => s + i.amount, 0);
+  const L = [e.name, 'Всего потрачено: ' + fmt(spent, e), ''];
+  if (!trs.length) L.push('Все в расчёте, никто никому не должен.');
+  else { L.push('Кто кому переводит:'); trs.forEach(t => L.push('• ' + gname(e, t.from) + ' → ' + gname(e, t.to) + ': ' + fmt(t.amount, e))); }
+  return L.join('\n').replace(/ /g, ' ');
+};
+$('copy').onclick = async () => {
+  const e = ev(); if (!e) return;
+  try { await navigator.clipboard.writeText(summary(e)); toast('Итог скопирован, вставь его в чат'); }
+  catch (er) { toast('Не получилось скопировать в этом окне'); }
+};
+const jokes = ['угощает всех кофе', 'выбирает музыку в машине', 'несёт пакеты', 'платит за десерт в следующий раз', 'моет посуду'];
+$('who').onclick = () => {
+  const e = ev(); if (!e || !e.people.length) return;
+  const p = e.people[Math.floor(Math.random() * e.people.length)], j = jokes[Math.floor(Math.random() * jokes.length)];
+  $('lucky').textContent = 'Жребий решил: ' + p.name + ' ' + j + '.';
+};
+
+/* ---------- трата: форма ---------- */
+let D = null;
+const drawPayer = () => { const e = ev(); $('payer').innerHTML = e.people.map(p => `<button type="button" data-p="${esc(p.id)}" aria-pressed="${p.id === D.payer}">${esc(p.name)}</button>`).join(''); };
+const drawSplit = () => {
+  const e = ev(), m = D.mode;
+  [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('examt').readOnly = m === 'items';
+  if (m === 'items') { drawLines(); return; }
+  const amt = parseAmt($('examt').value);
+  const prev = isNaN(amt) ? null : shareOf({ amount: amt, mode: m, split: D.split[m] });
+  let h = '';
+  if (m === 'equal') {
+    const all = e.people.every(p => D.split.equal[p.id]);
+    h += `<div class="r"><label class="c"><input type="checkbox" id="sp_all" ${all ? 'checked' : ''}>Все</label><span></span></div>`;
+  }
+  h += e.people.map(p => {
+    const v = D.split[m][p.id] || 0;
+    let ctl;
+    if (m === 'equal') return `<div class="r"><label class="c"><input type="checkbox" data-sp="${esc(p.id)}" ${v ? 'checked' : ''}>${esc(p.name)}</label><span class="q">${prev && prev[p.id] ? fmt(prev[p.id], e) : '—'}</span></div>`;
+    if (m === 'shares') ctl = `<div class="step"><button type="button" data-dec="${esc(p.id)}" aria-label="Меньше">−</button><span>${v}</span><button type="button" data-inc="${esc(p.id)}" aria-label="Больше">+</button></div>`;
+    else ctl = `<input inputmode="decimal" data-ex="${esc(p.id)}" value="${v ? String(v / 100).replace('.', ',') : ''}" placeholder="0" aria-label="Сумма для ${esc(p.name)}">`;
+    const sub = m === 'shares' && prev && prev[p.id] ? `<span class="mut small">${fmt(prev[p.id], e)}</span>` : '';
+    return `<div class="r"><span class="c" style="display:grid;gap:0">${esc(p.name)}${sub}</span><span class="q">${ctl}</span></div>`;
+  }).join('');
+  $('split').innerHTML = h;
+  exactLeft();
+};
+const fmtIn = c => String(c / 100).replace('.', ',');
+const drawLines = () => {
+  const e = ev();
+  const svcs = [0, 10, 15];
+  $('split').innerHTML = `<div class="lines">${D.lines.map((l, i) => `<div class="line">
+    <div class="row"><input data-ln="${i}" value="${esc(l.n)}" placeholder="Блюдо, например плов" aria-label="Позиция ${i + 1}" maxlength="50" autocomplete="off"><input class="pr" data-lp="${i}" inputmode="decimal" value="${l.p ? fmtIn(l.p) : ''}" placeholder="Цена" aria-label="Цена позиции ${i + 1}" autocomplete="off"><button type="button" data-lx="${i}" aria-label="Убрать позицию">×</button></div>
+    <div class="pick sm">${e.people.map(p => `<button type="button" data-le="${i}" data-pid="${esc(p.id)}" aria-pressed="${l.e.includes(p.id)}">${esc(p.name)}</button>`).join('')}<button type="button" data-lall="${i}">${l.e.length === e.people.length ? 'Никто' : 'Все'}</button></div>
+  </div>`).join('')}</div>
+  <button type="button" id="addline" style="margin-top:10px;width:100%">+ Позиция</button>
+  <div class="mut small" style="margin-top:6px">Отметь, кто ел. Общее блюдо делится между отмеченными. Цену можно ввести как 2*1500.</div>
+  <div class="svc" style="margin-top:12px"><span class="mut small" style="margin-right:4px">Обслуживание</span>${svcs.map(v => `<div class="pick sm"><button type="button" data-svc="${v}" aria-pressed="${+D.svc === v}">${v ? v + '%' : 'Нет'}</button></div>`).join('')}<input id="svcin" inputmode="decimal" placeholder="свой %" aria-label="Свой процент обслуживания" value="${svcs.includes(+D.svc) ? '' : D.svc}"></div>
+  <div class="isum" id="isum" style="margin-top:12px"></div>`;
+  linesSum();
+};
+const linesSum = () => {
+  const e = ev(), r = itemsSplit(D.lines, D.svc);
+  $('examt').value = r.total ? fmtIn(r.total) : '';
+  const rows = e.people.filter(p => r.split[p.id]).map(p => `<div><span>${esc(p.name)}</span><b>${fmt(r.split[p.id], e)}</b></div>`).join('');
+  $('isum').innerHTML = r.total ? rows + `<div class="mut small"><span>По чеку ${fmt(r.sum, e)}${+D.svc ? ' + обслуживание ' + D.svc + '%' : ''}</span><span>итого ${fmt(r.total, e)}</span></div>` : '<div class="mut small">Добавь блюда с ценами, и тут появится, кто сколько должен за свою еду.</div>';
+  $('exmsg').textContent = '';
+};
+const exactLeft = () => {
+  if (D.mode !== 'exact') { $('exmsg').textContent = ''; return; }
+  const amt = parseAmt($('examt').value), s = Object.values(D.split.exact).reduce((a, b) => a + (+b || 0), 0);
+  if (isNaN(amt) || !amt) { $('exmsg').textContent = ''; return; }
+  const d = amt - s;
+  $('exmsg').textContent = d === 0 ? '' : d > 0 ? 'Осталось распределить ' + fmt(d) : 'Больше суммы на ' + fmt(-d);
+};
+const openEx = (id, mode) => {
+  const e = ev(); if (!e.people.length) return;
+  const it = id && e.items.find(i => i.id === id);
+  if (it && it.kind === 'transfer') {
+    toast('Перевод ' + nameOf(e, it.payer) + ' → ' + nameOf(e, Object.keys(it.split)[0]) + ' удалён', () => { e.items.push(it); touch(e); });
+    e.items = e.items.filter(i => i !== it); touch(e); return;
+  }
+  const all = {}; e.people.forEach(p => all[p.id] = 1);
+  D = { id: it ? it.id : null, payer: it ? it.payer : e.people[0].id, mode: it ? it.mode : (mode || 'equal'), split: { equal: { ...all }, shares: { ...all }, exact: {}, items: {} }, lines: [{ n: '', p: 0, e: [] }], svc: 0 };
+  if (it) D.split[it.mode] = { ...it.split };
+  if (it && it.mode === 'items') { D.lines = JSON.parse(JSON.stringify(it.lines || [])); D.svc = it.svc || 0; if (!D.lines.length) D.lines.push({ n: '', p: 0, e: [] }); }
+  $('extitle').textContent = it ? 'Изменить трату' : 'Новая трата';
+  $('exdesc').value = it ? it.desc : '';
+  $('examt').value = it ? String(it.amount / 100).replace('.', ',') : '';
+  $('exdel').hidden = !it; $('exmsg').textContent = '';
+  $('mode').querySelector('[data-m=exact]').hidden = D.mode !== 'exact';
+  drawPayer(); drawSplit();
+  $('exd').showModal();
+  if (!it) setTimeout(() => $('exdesc').focus(), 30);
+};
+$('fab').onclick = () => openEx();
+$('bycheck').onclick = () => { if (ev().people.length) openEx(null, 'items'); else toast('Сначала добавь участников'); };
+$('exlist').onclick = x => { const b = x.target.closest('[data-ex]'); if (b) openEx(b.dataset.ex); };
+$('exclose').onclick = () => $('exd').close();
+$('payer').onclick = x => { const b = x.target.closest('[data-p]'); if (b) { D.payer = b.dataset.p; drawPayer(); } };
+$('mode').onclick = x => { const b = x.target.closest('[data-m]'); if (!b) return; const was = D.mode; D.mode = b.dataset.m; if (was === 'items' && D.mode !== 'items') { const r = itemsSplit(D.lines, D.svc); if (r.total) $('examt').value = fmtIn(r.total); } drawSplit(); };
+$('examt').oninput = () => { if (D.mode !== 'exact') drawSplit(); else exactLeft(); };
+$('split').onclick = x => {
+  const t = x.target, e = ev();
+  const lb = t.closest('[data-le],[data-lall],[data-lx],[data-svc],#addline');
+  if (lb) {
+    if (lb.id === 'addline') { D.lines.push({ n: '', p: 0, e: [] }); drawLines(); const ins = $('split').querySelectorAll('[data-ln]'); ins[ins.length - 1].focus(); return; }
+    if (lb.dataset.svc != null) { D.svc = +lb.dataset.svc; drawLines(); return; }
+    if (lb.dataset.lx != null) { D.lines.splice(+lb.dataset.lx, 1); if (!D.lines.length) D.lines.push({ n: '', p: 0, e: [] }); drawLines(); return; }
+    if (lb.dataset.lall != null) { const l = D.lines[+lb.dataset.lall]; l.e = l.e.length === e.people.length ? [] : e.people.map(p => p.id); drawLines(); return; }
+    const l = D.lines[+lb.dataset.le], pid = lb.dataset.pid;
+    l.e = l.e.includes(pid) ? l.e.filter(q => q !== pid) : [...l.e, pid]; drawLines(); return;
+  }
+  if (t.id === 'sp_all') { e.people.forEach(p => D.split.equal[p.id] = t.checked ? 1 : 0); drawSplit(); return; }
+  if (t.dataset.sp) { D.split.equal[t.dataset.sp] = t.checked ? 1 : 0; drawSplit(); return; }
+  const b = t.closest('[data-inc],[data-dec]'); if (!b) return;
+  const id = b.dataset.inc || b.dataset.dec, v = D.split.shares[id] || 0;
+  D.split.shares[id] = Math.max(0, Math.min(99, v + (b.dataset.inc ? 1 : -1))); drawSplit();
+};
+$('split').oninput = x => {
+  const t = x.target;
+  if (t.dataset.ln != null) { D.lines[+t.dataset.ln].n = t.value; return; }
+  if (t.dataset.lp != null) { const v = parseAmt(t.value || '0'); D.lines[+t.dataset.lp].p = isNaN(v) ? 0 : v; linesSum(); if (isNaN(v)) $('exmsg').textContent = 'Цена: число, например 2500 или 2*1500'; return; }
+  if (t.id === 'svcin') { const v = parseFloat(t.value.replace(',', '.')); D.svc = isNaN(v) || v < 0 ? 0 : Math.min(v, 100); $('split').querySelectorAll('[data-svc]').forEach(b => b.setAttribute('aria-pressed', !t.value && +b.dataset.svc === D.svc)); linesSum(); return; }
+  xin(x);
+};
+$('split').onkeydown = x => {
+  const t = x.target;
+  if (x.key !== 'Enter' || (t.dataset.ln == null && t.dataset.lp == null && t.id !== 'svcin')) return;
+  x.preventDefault();
+  if (t.dataset.ln != null) { $('split').querySelector(`[data-lp="${t.dataset.ln}"]`).focus(); return; }
+  if (t.dataset.lp != null && +t.dataset.lp === D.lines.length - 1) { $('addline').click(); return; }
+  if (t.dataset.lp != null) $('split').querySelector(`[data-ln="${+t.dataset.lp + 1}"]`).focus();
+};
+const xin = x => { const id = x.target.dataset.ex; if (!id) return; const v = parseAmt(x.target.value || '0'); D.split.exact[id] = isNaN(v) ? 0 : v; exactLeft(); };
+$('exform').onsubmit = x => {
+  x.preventDefault();
+  const e = ev(), m = D.mode;
+  if (m === 'items') {
+    const bad = D.lines.find(l => l.p > 0 && !l.e.length);
+    const r = itemsSplit(D.lines, D.svc);
+    const err = bad ? 'Отметь, кто ел' + (bad.n ? ' «' + bad.n + '»' : ' позицию за ' + fmt(bad.p)) : !r.total ? 'Добавь хотя бы одно блюдо с ценой' : '';
+    if (err) { $('exmsg').textContent = err; return; }
+    const lines = D.lines.filter(l => l.p > 0 || l.n.trim()).map(l => ({ n: l.n.trim(), p: l.p, e: l.e.filter(p => e.people.some(q => q.id === p)) }));
+    const it = { id: D.id || uid('x'), desc: $('exdesc').value.trim() || 'Чек', amount: r.total, payer: D.payer, mode: 'items', split: r.split, lines, svc: +D.svc || 0, at: Date.now() };
+    const i = e.items.findIndex(q => q.id === it.id);
+    if (i >= 0) { it.at = e.items[i].at; e.items[i] = it; } else e.items.push(it);
+    touch(e); $('exd').close(); return;
+  }
+  const amt = parseAmt($('examt').value);
+  const sp = {}; for (const p in D.split[m]) if (+D.split[m][p] > 0 && e.people.some(q => q.id === p)) sp[p] = +D.split[m][p];
+  const err = isNaN(amt) || amt <= 0 ? 'Введи сумму, например 12 500' : !Object.keys(sp).length ? 'Выбери, на кого делить' : m === 'exact' && Object.values(sp).reduce((a, b) => a + b, 0) !== amt ? 'Суммы участников должны дать ровно ' + fmt(amt) : '';
+  if (err) { $('exmsg').textContent = err; return; }
+  const it = { id: D.id || uid('x'), desc: $('exdesc').value.trim(), amount: amt, payer: D.payer, mode: m, split: sp, at: Date.now() };
+  const i = e.items.findIndex(q => q.id === it.id);
+  if (i >= 0) { it.at = e.items[i].at; e.items[i] = it; } else e.items.push(it);
+  touch(e); $('exd').close();
+};
+$('exdel').onclick = () => {
+  const e = ev(), i = e.items.findIndex(q => q.id === D.id); if (i < 0) return;
+  const it = e.items[i]; e.items.splice(i, 1); touch(e); $('exd').close();
+  toast('Трата «' + (it.desc || 'Без названия') + '» удалена', () => { e.items.splice(i, 0, it); touch(e); });
+};
+
+if (!ev() && S.events.length) S.cur = S.events[0].id;
+render();
+}
+</script>
+<script>
+{
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; document.getElementById('install').hidden = false; });
+  document.getElementById('install').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; document.getElementById('install').hidden = true; };
+  window.addEventListener('appinstalled', () => { document.getElementById('install').hidden = true; });
+}
+</script>
+</body>
+</html>
